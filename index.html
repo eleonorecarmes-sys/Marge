@@ -204,7 +204,9 @@ const MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','o
 const J3=['L','M','M','J','V','S','D'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const frDate=d=>JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];
+const dm=d=>_lang==='en'?MOIS[d.getMonth()]+' '+d.getDate():d.getDate()+' '+MOIS[d.getMonth()];
+const dmc=d=>_lang==='en'?MC[d.getMonth()]+' '+d.getDate():d.getDate()+' '+MC[d.getMonth()];
+const frDate=d=>_lang==='en'?JOURS[d.getDay()]+', '+MOIS[d.getMonth()]+' '+d.getDate():JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -383,9 +385,9 @@ function dueLabel(n){
   const today=ymd(new Date());
   if(!n.due)return '';
   const d=fromYmd(n.due);
-  if(n.due<today)return `<span class="pill warn">en retard · ${d.getDate()} ${MC[d.getMonth()]}</span>`;
+  if(n.due<today)return `<span class="pill warn">en retard · ${dmc(d)}</span>`;
   if(n.due===today)return '<span class="pill plain">aujourd’hui</span>';
-  return `<span class="pill plain">${d.getDate()} ${MC[d.getMonth()]}</span>`;
+  return `<span class="pill plain">${dmc(d)}</span>`;
 }
 function itemRow(n,q=''){
   const s=subj(n.subject),p=pupil(n.pupilId),c=colorOf(n);
@@ -393,7 +395,7 @@ function itemRow(n,q=''){
     <button class="chk ${n.done?'on':''}" data-act="toggle" data-id="${n.id}" aria-label="Fait">${ICONS.check}</button>
     <button class="body" data-act="openNote" data-id="${n.id}">
       <div class="txt">${hl(n.text,q)}</div>
-      <div class="pills">${n.inbox&&!n.done?'<span class="pill" style="--c:var(--accent)">à trier</span>':''}${p?`<span class="pill plain">${ICONS.person}${esc(p.name)}</span>`:''}${s?`<span class="pill">${esc(s.name)}</span>`:''}${n.done?`<span class="pill plain">fait le ${doneOn(n)?(d=>d.getDate()+' '+MC[d.getMonth()])(fromYmd(doneOn(n))):''}</span>`:(n.carried?'<span class="pill plain">reportée</span>':'')}${dueLabel(n)}</div>
+      <div class="pills">${n.inbox&&!n.done?'<span class="pill" style="--c:var(--accent)">à trier</span>':''}${p?`<span class="pill plain">${ICONS.person}${esc(p.name)}</span>`:''}${s?`<span class="pill">${esc(s.name)}</span>`:''}${n.done?`<span class="pill plain">fait le ${doneOn(n)?(d=>dmc(d))(fromYmd(doneOn(n))):''}</span>`:(n.carried?'<span class="pill plain">reportée</span>':'')}${dueLabel(n)}</div>
     </button>${n.photo?`<img class="thumb" src="${n.photo}" alt="">`:''}</div></div>`;
 }
 const isPastEv=e=>{const now=new Date(),t=ymd(now);if(e.date<t)return true;if(e.date>t||!e.time)return false;const[h,m]=e.time.split(':').map(Number);return now.getHours()*60+now.getMinutes()>=h*60+m+30};
@@ -410,7 +412,7 @@ function vToday(){
   const isT=tDay===today,sel=fromYmd(tDay),mon=addDays(sel,-((sel.getDay()+6)%7));
   const has=k=>S.events.some(e=>e.date===k)||S.notes.some(n=>n.due===k&&!n.done&&!n.inbox);
   let h=`<div class="top"><div><h1>${cap(frDate(sel))}</h1><p class="sub">${isT?'Tout ce qui compte pour aujourd’hui.':'<button class="link" data-act="tday" data-v="'+today+'">Revenir à aujourd’hui</button>'}</p></div>${gear()}</div>
-    <div class="top" style="margin:4px 0 6px;align-items:center"><button class="iconbtn" data-act="tshift" data-v="-7" aria-label="Semaine précédente">${ICONS.back}</button><b style="font-size:14px;color:var(--muted)">Semaine du ${mon.getDate()} ${MOIS[mon.getMonth()]}</b><button class="iconbtn" data-act="tshift" data-v="7" aria-label="Semaine suivante">${ICONS.chev}</button></div>
+    <div class="top" style="margin:4px 0 6px;align-items:center"><button class="iconbtn" data-act="tshift" data-v="-7" aria-label="Semaine précédente">${ICONS.back}</button><b style="font-size:14px;color:var(--muted)">Semaine du ${dm(mon)}</b><button class="iconbtn" data-act="tshift" data-v="7" aria-label="Semaine suivante">${ICONS.chev}</button></div>
     <div class="week">${Array.from({length:7},(_,i)=>{const d=addDays(mon,i),k=ymd(d);return `<button class="${k===tDay?'sel':''} ${k===today?'today':''}" data-act="tday" data-v="${k}"><small>${J3[i]}</small><b>${d.getDate()}</b>${has(k)?'<i></i>':''}</button>`}).join('')}</div>
     <div class="search">${ICONS.search}<input id="q" type="search" placeholder="Retrouver une info…" value="${esc(qToday)}" autocomplete="off"></div>`;
   if(q){
@@ -475,7 +477,7 @@ function vAgenda(){
   let h=`<div class="top"><h1>Agenda</h1>${gear()}</div><div class="seg" style="margin-top:6px"><button class="${agMode==='week'?'on':''}" data-act="ag" data-v="week">Semaine</button><button class="${agMode==='month'?'on':''}" data-act="ag" data-v="month">Mois</button></div>`;
   if(agMode==='week'){
     const mon=addDays(sel,-((sel.getDay()+6)%7)),sun=addDays(mon,6),JL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-    const lab=d=>d.getDate()+' '+MOIS[d.getMonth()].slice(0,4)+(MOIS[d.getMonth()].length>4?'.':'');
+    const lab=d=>dmc(d);
     h+=`<div class="top" style="margin:10px 0 10px;align-items:center"><button class="iconbtn" data-act="shift" data-v="-7" aria-label="Semaine précédente">${ICONS.back}</button><b>${lab(mon)} – ${lab(sun)}</b><button class="iconbtn" data-act="shift" data-v="7" aria-label="Semaine suivante">${ICONS.chev}</button></div><div class="wgrid">`;
     for(let i=0;i<7;i++){
       const d=addDays(mon,i),k=ymd(d);
@@ -564,7 +566,7 @@ function vSettings(){
   const intro={app:'La couleur de l’appli, le mode clair ou sombre et le nom de ta classe.',subj:'Les matières et leur couleur, pour classer tes tâches.',fn:'Choisis ce qui apparaît dans Marge. Ce que tu désactives disparaît des onglets.',rec:'Des tâches qui reviennent toutes seules chaque semaine dans « À faire ».',msg:'Les modèles de messages aux parents.',data:'Tout reste sur cet appareil. Rien n’est envoyé sur Internet.'};
   let b='';
   if(setTab==='app')b=card(`<div class="setrow" style="flex-wrap:wrap;gap:6px;justify-content:space-between">${ACCENTS.map(a=>`<button class="sw ${st.accent===a[0]?'on':''}" data-act="accent" data-v="${a[0]}" aria-label="${a[1]}"><i style="background:${a[2]}"></i></button>`).join('')}</div>
-    <div class="setrow"><div class="main"><b>Apparence</b></div><div class="seg"><button class="${st.theme==='light'?'on':''}" data-act="th" data-v="light">Clair</button><button class="${st.theme==='dark'?'on':''}" data-act="th" data-v="dark">Sombre</button><button class="${st.theme==='auto'?'on':''}" data-act="th" data-v="auto">Auto</button></div></div><div class="setrow" style="display:block"><div class="main" style="margin-bottom:8px"><b>Tâches non faites</b><small>Que devient une tâche pas cochée le soir</small></div><div class="seg" style="display:flex">${[[true,'Reportée au jour suivant'],[false,'Reste en retard']].map(([k,l])=>`<button style="flex:1" class="${(st.rollover!==false)===k?'on':''}" data-act="rollset" data-v="${k}">${l}</button>`).join('')}</div></div><div class="setrow" style="display:block"><div class="main" style="margin-bottom:8px"><b>Tâche cochée</b><small>Comment reconnaître une tâche faite</small></div><div class="seg" style="display:flex">${[['strike','Barrée'],['hl','Surlignée'],['both','Les deux']].map(([k,l])=>`<button style="flex:1" class="${(st.doneStyle||'strike')===k?'on':''}" data-act="dstyle" data-v="${k}">${l}</button>`).join('')}</div></div>`)+`<h2>Nom de la classe</h2><input id="cn" value="${esc(S.className||'')}" placeholder="Nom de la classe" autocomplete="off">`;
+    <div class="setrow"><div class="main"><b>Apparence</b></div><div class="seg"><button class="${st.theme==='light'?'on':''}" data-act="th" data-v="light">Clair</button><button class="${st.theme==='dark'?'on':''}" data-act="th" data-v="dark">Sombre</button><button class="${st.theme==='auto'?'on':''}" data-act="th" data-v="auto">Auto</button></div></div><div class="setrow"><div class="main"><b data-nt>Langue / Language</b></div><div class="seg"><button data-nt class="${st.lang==='en'?'':'on'}" data-act="lang" data-v="fr">Français</button><button data-nt class="${st.lang==='en'?'on':''}" data-act="lang" data-v="en">English</button></div></div><div class="setrow" style="display:block"><div class="main" style="margin-bottom:8px"><b>Tâches non faites</b><small>Que devient une tâche pas cochée le soir</small></div><div class="seg" style="display:flex">${[[true,'Reportée au jour suivant'],[false,'Reste en retard']].map(([k,l])=>`<button style="flex:1" class="${(st.rollover!==false)===k?'on':''}" data-act="rollset" data-v="${k}">${l}</button>`).join('')}</div></div><div class="setrow" style="display:block"><div class="main" style="margin-bottom:8px"><b>Tâche cochée</b><small>Comment reconnaître une tâche faite</small></div><div class="seg" style="display:flex">${[['strike','Barrée'],['hl','Surlignée'],['both','Les deux']].map(([k,l])=>`<button style="flex:1" class="${(st.doneStyle||'strike')===k?'on':''}" data-act="dstyle" data-v="${k}">${l}</button>`).join('')}</div></div>`)+`<h2>Nom de la classe</h2><input id="cn" value="${esc(S.className||'')}" placeholder="Nom de la classe" autocomplete="off">`;
   if(setTab==='subj')b=card(S.subjects.map(s=>`<div class="setrow"><button class="dotbtn" style="--c:${s.color}" data-act="pickColor" data-id="${s.id}" aria-label="Choisir la couleur"></button><input class="sname" data-sname="${s.id}" value="${esc(s.name)}" autocomplete="off"><button class="iconbtn" data-act="delSubject" data-id="${s.id}" aria-label="Supprimer">✕</button></div>`+(openColor===s.id?`<div class="setrow" style="display:block;background:var(--soft)"><div class="chips" style="gap:6px">${PICK.map(c=>`<button class="sw ${c.toLowerCase()===s.color.toLowerCase()?'on':''}" style="width:42px;height:42px" data-act="setColor" data-id="${s.id}" data-v="${c}" aria-label="${c}"><i style="background:${c};width:28px;height:28px"></i></button>`).join('')}</div><label style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--muted)">Autre couleur <input type="color" data-cust="${s.id}" value="${s.color.length===7?s.color:'#4F5BD5'}" style="width:56px;min-height:40px;padding:2px"></label></div>`:'')).join('')+`<div class="setrow"><button class="link" data-act="addSubject">+ Ajouter une matière</button></div>`)+'<p class="hint">Touche la pastille de couleur pour la changer.</p>';
   if(setTab==='fn')b=card(
     mod('agenda','Agenda','Semaine, mois, événements et dates limites')+
@@ -627,7 +629,7 @@ function noteForm(d){
     <div class="lbl" style="margin-top:14px">Rappel</div><div class="chips">${REM.map(([v,l])=>`<button class="chip ${String(d.remind)===v?'on':''}" data-act="setRemind" data-v="${v}">${l}</button>`).join('')}</div>
     ${isNew&&(d.when||d.date)?`<div class="chips" style="margin-top:12px"><button class="chip ${d.repeat?'on':''}" data-act="tgRepeat">Répéter chaque semaine</button></div>`:''}</div>`;
   if(open==='photo'&&S.settings.modules.photos)panel=`<div class="panel"><div class="lbl">Photo</div><label class="btn ghost block" for="ph" style="cursor:pointer">${d.photo?'Changer la photo':'Prendre ou choisir une photo'}</label><input id="ph" type="file" accept="image/*" class="sr">${d.photo?`<img class="photo-full" src="${d.photo}" alt="Photo jointe">`:''}</div>`;
-  const wl=d.date?(()=>{const x=fromYmd(d.date);return x.getDate()+' '+MC[x.getMonth()]})():((WHEN.find(w=>w[0]===d.when)||[])[1]||'');
+  const wl=d.date?(()=>{const x=fromYmd(d.date);return dmc(x)})():((WHEN.find(w=>w[0]===d.when)||[])[1]||'');
   const summary=[p?`<span class="pill plain">${ICONS.person}${esc(p.name)}</span>`:'',s?`<span class="pill" style="--c:${s.color}">${esc(s.name)}</span>`:'',wl?`<span class="pill plain">${wl}${d.isEvent&&d.time?' · '+d.time:''}</span>`:'',d.isEvent?'<span class="pill plain">événement</span>':'',d.obs?'<span class="pill plain">observation</span>':''].join('');
   return `<div class="field" style="margin-top:6px"><textarea id="nt" placeholder="Écris ou dicte avec le micro du clavier…" aria-label="Note">${esc(d.text)}</textarea></div>
   ${kinds}
@@ -885,6 +887,7 @@ const ACT={
     if(t.id){const i=S.templates.findIndex(x=>x.id===t.id);S.templates[i]={...t}}else S.templates.push({...t,id:uid()});persist();sheet=null;render();toast('Modèle enregistré')},
   delTpl:()=>{if(confirm('Supprimer ce modèle ?')){S.templates=S.templates.filter(x=>x.id!==sheet.d.id);persist();sheet=null;render()}},
   psort:v=>{S.settings.pupilSort=v;persist();render()},
+  lang:v=>{S.settings.lang=v;setLang(v);persist();render();trNode(document.body)},
   rollset:v=>{S.settings.rollover=v==='true';persist();render()},
   dstyle:v=>{S.settings.doneStyle=v;applyTheme();persist();render()},
   accent:v=>{S.settings.accent=v;applyTheme();persist();render()},
@@ -1027,7 +1030,72 @@ document.addEventListener('change',async ev=>{
   }
 });
 
-ensure();applyTheme();
+ensure();
+/* ===== Langue / Language ===== */
+const FRN={JOURS:JOURS.slice(),MOIS:MOIS.slice(),MC:MC.slice(),J3:J3.slice()};
+const ENN={JOURS:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MOIS:['January','February','March','April','May','June','July','August','September','October','November','December'],MC:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],J3:['M','T','W','T','F','S','S']};
+const EN_DICT={
+'Tout ce qui compte pour aujourd’hui.':'Everything that matters today.','Rappels':'Reminders','aujourd’hui':'today','Vu':'Seen','notes à trier':'notes to sort','Événements':'Events','Supprimer':'Delete','Réunion':'Meeting','Rendez-vous':'Appointment','À faire':'To do','Cette semaine':'This week','Administratif':'Admin','Jour':'Day','Réunions':'Meetings','Maths':'Maths','Date limite':'Deadline','Autre':'Other','Bilan de la semaine':'Week review',
+'Ces notes sont des':'These notes are','données de démonstration':'demo data','inspirées d’une vraie journée de classe.':'inspired by a real school day.','Les effacer':'Clear them','Aujourd’hui':'Today','Agenda':'Agenda','Classe':'Class','Rechercher':'Search','Annuler la dernière action':'Undo last action','Rétablir':'Redo','Réglages':'Settings','Semaine précédente':'Previous week','Semaine suivante':'Next week','Retrouver une info…':'Find something…','Ajouter un événement':'Add an event','Fait':'Done','Ajouter une tâche':'Add a task','Noter vite':'Quick note','Semaine':'Week','Mois':'Month','Rien de prévu':'Nothing planned','Ajouter ce jour-là':'Add on this day',
+'Tout':'All','Français':'French','Découverte du monde':'World discovery','Anglais':'English','Arts & EPS':'Arts & PE','Sans matière':'No subject','À trier':'To sort','Touche une note pour la ranger : élève, matière, date.':'Tap a note to file it: pupil, subject, date.','Cahier de Hugo':'Hugo’s notebook','à trier':'to sort','Photocopies jeudi':'Photocopies Thursday','Plus tard':'Later','Déposer ici':'Drop here','Sans date':'No date','Chercher dans mes notes…':'Search my notes…',
+'Élèves':'Pupils','Idées':'Ideas','Infos':'Info','Ressources':'Resources','Récurrent':'Recurring','Ma classe':'My class','Trier par':'Sort by','Prénom':'First name','Nom':'Last name','Aucune note':'No notes','Ajouter un élève':'Add a pupil','Ajouter':'Add','Anniversaire (facultatif)':'Birthday (optional)','Aucune donnée ne quitte cet appareil.':'No data leaves this device.','Nom (facultatif)':'Last name (optional)','jj/mm/aaaa':'dd/mm/yyyy','Mois précédent':'Previous month','Mois suivant':'Next month','Ajouter une tâche ou un événement':'Add a task or an event',
+'Les idées et propositions de tes élèves.':'Your pupils’ ideas and suggestions.','Une idée… puis Entrée pour l’ajouter':'An idea… then Enter to add it','Ce qu’il faut garder sous la main : codes, horaires, contacts…':'What to keep at hand: codes, timetables, contacts…','Écris une info et appuie sur Entrée : elle apparaît ici comme une petite carte.':'Write a piece of info and press Enter: it shows up here as a small card.','Une info… puis Entrée pour l’ajouter':'Some info… then Enter to add it','Ouvrir':'Open','Chercher une ressource…':'Search a resource…','Ajouter une ressource':'Add a resource',
+'Récurrentes':'Recurring','Des tâches qui reviennent toutes seules chaque semaine dans « À faire ».':'Tasks that come back by themselves every week in “To do”.','lun.':'Mon','mar.':'Tue','mer.':'Wed','jeu.':'Thu','ven.':'Fri','sam.':'Sat','dim.':'Sun','Ex. Faire l’agenda en ligne':'E.g. Update the online diary','Terminé':'Done',
+'Apparence':'Appearance','Matières':'Subjects','Fonctions':'Features','Données':'Data','La couleur de l’appli, le mode clair ou sombre et le nom de ta classe.':'The app colour, light or dark mode and the name of your class.','Clair':'Light','Sombre':'Dark','Auto':'Auto','Tâches non faites':'Tasks not done','Que devient une tâche pas cochée le soir':'What happens to a task left unchecked in the evening','Reportée au jour suivant':'Moved to the next day','Reste en retard':'Stays overdue','Tâche cochée':'Checked task','Comment reconnaître une tâche faite':'How to spot a finished task','Barrée':'Crossed out','Surlignée':'Highlighted','Les deux':'Both','Nom de la classe':'Class name','Marine':'Navy','Bleu':'Blue','Vert sapin':'Pine green','Prune':'Plum','Bordeaux':'Burgundy','Ardoise':'Slate',
+'Les matières et leur couleur, pour classer tes tâches.':'Subjects and their colour, to sort your tasks.','+ Ajouter une matière':'+ Add a subject','Touche la pastille de couleur pour la changer.':'Tap the colour dot to change it.','Choisir la couleur':'Choose colour','Choisis ce qui apparaît dans Marge. Ce que tu désactives disparaît des onglets.':'Choose what shows in Marge. What you turn off disappears from the tabs.','Semaine, mois, événements et dates limites':'Week, month, events and deadlines','Tes notes et tâches, triées par matière':'Your notes and tasks, sorted by subject','La liste des élèves':'The list of pupils','Observations par élève':'Observations per pupil','Ce que tu notes sur chaque élève, daté':'What you note about each pupil, dated','Une zone de texte pour les idées de tes élèves':'A text area for your pupils’ ideas','Ce qu’il faut garder sous la main, en petites cartes':'What to keep at hand, as small cards','Garder les liens des sites utiles, par matière':'Keep useful website links, by subject','Tâches récurrentes':'Recurring tasks','Des tâches qui reviennent chaque semaine':'Tasks that come back every week','Photos':'Photos','Joindre une photo à une note, et la retrouver dans la galerie':'Attach a photo to a note and find it in the gallery','Idées pour plus tard':'Ideas for later','Notifications qui sonnent':'Ringing notifications','Des rappels même quand l’appli est fermée':'Reminders even when the app is closed','Bientôt':'Soon','Synchro entre appareils':'Sync between devices','Ordinateur, tablette et téléphone':'Computer, tablet and phone','Partage avec les collègues':'Sharing with colleagues','Envoyer une liste à une collègue':'Send a list to a colleague','Tri automatique des photos':'Automatic photo sorting','Lire et classer une page de cahier':'Read and file a notebook page','Ces fonctions ne sont pas encore là. Dis-moi lesquelles te donneraient envie de les activer.':'These features are not here yet. Tell me which ones you would want to turn on.',
+'Tout reste sur cet appareil. Rien n’est envoyé sur Internet.':'Everything stays on this device. Nothing is sent over the Internet.','Enregistrer une copie':'Save a copy','Restaurer une copie':'Restore a copy','Tout effacer':'Erase everything','Pour passer sur un autre appareil : enregistre une copie, envoie-la (AirDrop, Messages…), puis restaure-la là-bas.':'To move to another device: save a copy, send it (AirDrop, Messages…), then restore it there.',
+'Écris ou dicte quelques mots. Un prénom d’élève ou une date (« jeudi », « le 3 décembre ») est reconnu tout seul.':'Write or dictate a few words. A pupil’s first name or a date (“Thursday”, “3 December”) is picked up automatically.','C’est…':'It is…','Un événement':'An event','Une observation':'An observation','Annuler':'Cancel','Enregistrer':'Save','Écris ou dicte avec le micro du clavier…':'Write or dictate with the keyboard mic…','Note':'Note','Élève':'Pupil','Matière':'Subject','Quand':'When','Photo':'Photo','Modifier la note':'Edit note','Préremplie d’après les mots de la note. Vérifie avant de ranger.':'Pre-filled from the words of the note. Check before filing.','C’est fait':'Mark as done','Remettre à faire':'Put back to do','Ranger cette note':'File this note','Ranger':'File','événement':'event','Pour quand ?':'For when?','Demain':'Tomorrow','Pas de date':'No date','Ou une date précise':'Or a precise date','Heure (facultatif)':'Time (optional)','Rappel':'Reminder','Aucun':'None','Le jour même':'Same day','1 jour avant':'1 day before','2 jours avant':'2 days before','3 jours avant':'3 days before','1 semaine avant':'1 week before','Nouvel événement':'New event','Titre':'Title','Date':'Date','Type':'Type','Répéter chaque semaine':'Repeat every week','Ex. Réunion parents':'E.g. Parents’ meeting','Événement':'Event','Né(e) le':'Born on','Observations':'Observations','Pas encore d’observation.':'No observation yet.','Observation':'Observation','Retirer':'Remove','Fermer':'Close','Ex. prévenir les parents, préparer une fiche…':'E.g. warn the parents, prepare a sheet…','Ex. rendez-vous parents, orthophoniste…':'E.g. parents’ meeting, speech therapist…','Nouvelle ressource':'New resource','Lien':'Link','Description rapide':'Short description','Colle le lien ici':'Paste the link here','Ex. fiches de calcul mental CM1':'E.g. mental maths sheets','Idée':'Idea','Texte':'Text','Encore à faire':'Still to do','Semaine prochaine':'Next week','Élèves à suivre':'Pupils to follow','Reporter les retards à lundi':'Move overdue tasks to Monday','Tape quelques lettres : une tâche, un événement ou un prénom d’élève.':'Type a few letters: a task, an event or a pupil’s first name.','Une tâche, un événement, un élève…':'A task, an event, a pupil…',
+'Action annulée':'Action undone','Action rétablie':'Action redone','Ajouté à l’agenda':'Added to the agenda','Ajouté à « À faire »':'Added to “To do”','Choisis un élève pour une observation':'Choose a pupil for an observation','Choisis une date pour l’événement':'Choose a date for the event','Choisis une date':'Choose a date','Colle un lien d’abord':'Paste a link first','Copie impossible ici':'Can’t copy here','Copie impossible':'Can’t copy','Copie restaurée':'Copy restored','Copié':'Copied','Date non reconnue, écris par exemple 09/10/2015':'Date not recognised, write for example 09/10/2015','Données de démonstration effacées':'Demo data cleared','Déplacé':'Moved','Fichier non reconnu':'File not recognised','Le prénom ne peut pas être vide':'The first name can’t be empty','Modèle enregistré':'Template saved','Observation enregistrée':'Observation saved','Ouvre le fichier pour l’ajouter au Calendrier':'Open the file to add it to Calendar','Photo illisible':'Unreadable photo','Ressource gardée':'Resource saved','Retards reportés à lundi':'Overdue tasks moved to Monday','Supprimé · touche ↩ pour annuler':'Deleted · tap ↩ to undo','Supprimée · touche ↩ pour annuler':'Deleted · tap ↩ to undo','Titre et date d’abord':'Title and date first','Titre et message d’abord':'Title and message first','Tâche récurrente ajoutée':'Recurring task added','Un événement a besoin d’une date : utilise « Ajouter » en bas':'An event needs a date: use “Add” at the bottom','Un événement a besoin d’une date':'An event needs a date','Écris la tâche d’abord':'Write the task first','Écris l’observation d’abord':'Write the observation first','Écris quelques mots d’abord':'Write a few words first','Écris une idée d’abord':'Write an idea first','Espace plein : retire des photos':'Storage full: remove some photos','Données gardées jusqu’à la fermeture':'Data kept until the app is closed',
+'Remplacer les données de cet appareil par cette copie ?':'Replace the data on this device with this copy?','Supprimer ce modèle ?':'Delete this template?','Supprimer cette matière ? Les notes restent, sans matière.':'Delete this subject? Notes stay, without a subject.','Tout effacer sur cet appareil ?':'Erase everything on this device?',
+'Écris une idée et appuie sur Entrée : elle apparaît ici comme une petite carte.':'Write an idea and press Enter: it shows up here as a small card.','Colle ici les liens des sites où tu trouves des ressources.':'Paste here the links of sites where you find resources.','Langue':'Language','Pour quel élève ?':'For which pupil?','Aucun événement à venir.':'No upcoming events.','Aucune':'None','Choisir un élève':'Choose a pupil','Ajouter ce jour-là':'Add on this day'
+};
+const EN_RE=[
+[/^(\d+) à faire · (\d+) à trier$/,'$1 to do · $2 to sort'],[/^(\d+) à faire$/,'$1 to do'],[/^(\d+) à venir$/,'$1 upcoming'],[/^(\d+) notes? à trier$/,(m,a)=>a+(a==1?' note':' notes')+' to sort'],
+[/^(\d+) élèves?$/,(m,a)=>a+(a==1?' pupil':' pupils')],[/^(\d+) élèves? · prénoms ou initiales seulement$/,(m,a)=>a+(a==1?' pupil':' pupils')+' · first names or initials only'],[/^(\d+) liens? gardés?$/,(m,a)=>a+(a==1?' link saved':' links saved')],
+[/^Anniversaire de (.+)$/,'$1’s birthday'],[/^Semaine du (.+)$/,'Week of $1'],[/^(\d+) ans$/,'$1 years old'],[/^fait le (.+)$/,'done on $1'],[/^en retard · (.+)$/,'overdue · $1'],
+[/^Tous les (\w+)s$/,'Every $1'],[/^Déplacé : (.+)$/,'Moved: $1'],[/^Ajouté aux observations de (.+)$/,'Added to $1’s observations'],[/^Observation · (.+)$/,'Observation · $1'],[/^Rendez-vous · (.+)$/,'Appointment · $1'],
+[/^(\d+) (\w+)\.? – (\d+) (\w+)\.?$/,(m)=>m]
+];
+let _lang='fr';
+function tr(s){
+  if(_lang!=='en'||!s)return s;
+  const lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],core=s.trim();
+  if(!core)return s;
+  const one=c=>{
+    if(EN_DICT[c]!==undefined)return EN_DICT[c];
+    const k=c.replace(/\d+/g,'#');
+    if(k!==c&&EN_DICT[k]!==undefined){const nums=c.match(/\d+/g)||[];let i=0;return EN_DICT[k].replace(/#/g,()=>nums[i++])}
+    for(const [re,out] of EN_RE){if(re.test(c))return c.replace(re,out)}
+    return null;
+  };
+  let r=one(core);
+  if(r===null&&core.includes(' · ')){let ch=false;r=core.split(' · ').map(p=>{const t=one(p);if(t!==null){ch=true;return t}return p}).join(' · ');if(!ch)r=null}
+  return r===null?s:lead+r+trail;
+}
+function trNode(root){
+  if(_lang!=='en')return;
+  const skip=n=>n.closest&&n.closest('[data-nt],textarea,script,style,.txt,.pname,.sname');
+  const doText=t=>{const p=t.parentElement;if(!p||skip(p))return;const v=tr(t.nodeValue);if(v!==t.nodeValue)t.nodeValue=v};
+  const doEl=e=>{if(e.classList&&e.classList.contains('sname')){const t=tr(e.value);if(t!==e.value)e.value=t;return}if(e.closest&&e.closest('[data-nt]'))return;['placeholder','aria-label','title'].forEach(a=>{const v=e.getAttribute&&e.getAttribute(a);if(v){const t=tr(v);if(t!==v)e.setAttribute(a,t)}})};
+  if(root.nodeType===3){doText(root);return}
+  if(root.nodeType!==1)return;
+  doEl(root);root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(doEl);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const L=[];while(n=w.nextNode())L.push(n);L.forEach(doText);
+}
+const _toast=toast;
+toast=function(t){_toast(tr(t))};
+const _confirm=window.confirm.bind(window);
+window.confirm=m=>_confirm(tr(m));
+function setLang(l,keep){
+  _lang=l==='en'?'en':'fr';
+  const T=_lang==='en'?ENN:FRN;
+  ['JOURS','MOIS','MC','J3'].forEach(k=>{const a={JOURS,MOIS,MC,J3}[k];T[k].forEach((v,i)=>a[i]=v)});
+  document.documentElement.lang=_lang;
+}
+new MutationObserver(ms=>{if(_lang!=='en')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
+setLang(S.settings.lang||'fr');trNode(document.body);
+applyTheme();
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();render()})}catch(e){}
 render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}

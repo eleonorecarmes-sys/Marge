@@ -1030,13 +1030,14 @@ document.addEventListener('change',ev=>{
   const b=ev.target;if(b&&(b.id==='pfn'||b.id==='pln')){const p=pupil(b.dataset.pid);if(p){const v=b.value.trim();if(b.id==='pfn'&&!v){b.value=p.name;toast('Le prénom ne peut pas être vide');return}hist.push(JSON.stringify(S));redo=[];if(b.id==='pfn')p.name=v;else p.last=v;persist();render()}return}
   if(b&&b.id==='pb'){const p=pupil(b.dataset.pid);if(p){const v=b.value.trim()?parseBirth(b.value):'';if(v===null){toast('Date non reconnue, écris par exemple 09/10/2015');return}hist.push(JSON.stringify(S));redo=[];p.birth=v;persist();renderSheet();render()}}
 });
+document.addEventListener('focusout',ev=>{if(!(ev.target&&ev.target.id==='nd'))return;setTimeout(()=>{if(!sheet||sheet.type!=='note')return;const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return;readNote();renderSheet()},0)});
 document.addEventListener('change',async ev=>{
   if(ev.target.id==='ph'&&ev.target.files[0]){
     readNote();
     try{sheet.d.photo=await resizeImage(ev.target.files[0]);renderSheet()}catch(e){toast('Photo illisible')}
   }
   if(ev.target.dataset&&ev.target.dataset.cust){const s=subj(ev.target.dataset.cust);if(s){hist.push(JSON.stringify(S));redo=[];s.color=ev.target.value;openColor='';persist();render()}}
-  if(ev.target.id==='nd'){readNote();renderSheet()}
+  if(ev.target.id==='nd'){readNote()}
   if(ev.target.id==='imp'&&ev.target.files[0]){
     try{const d=JSON.parse(await ev.target.files[0].text());if(!d||!Array.isArray(d.notes))throw 0;
       if(confirm('Remplacer les données de cet appareil par cette copie ?')){hist.push(JSON.stringify(S));redo=[];S=d;ensure();applyTheme();persist();sheet=null;view='today';render();toast('Copie restaurée')}}
